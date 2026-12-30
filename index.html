@@ -67,7 +67,7 @@ nav button{background:none;border-radius:0;padding:0 2px;font-size:19px;min-heig
 #bgs{display:none;pointer-events:auto;background:#14161ff5;margin:6px -16px -10px;padding:8px 16px 12px;border-top:1px solid var(--line)}#bgs.on{display:block}#bgs.on~*{display:none}.bh{display:flex;justify-content:space-between;align-items:center;font-size:24px}.bh button{background:none;color:var(--dim);font-size:18px}#bgl{display:flex;gap:8px;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;padding:4px 2px 6px}#bgl button{flex:0 0 84px;padding:6px 4px;background:var(--line);display:grid;justify-items:center;gap:5px;align-content:start}#bgl button[aria-pressed=true]{box-shadow:0 0 0 2px var(--man)}#bgl canvas{width:60px;height:78px;image-rendering:pixelated}#bgl span{font:500 13px/1.15 "JetBrains Mono",monospace;overflow-wrap:anywhere}#bgl .own{height:78px;display:grid;place-items:center}
 #quiz{display:none}.quiz #quiz{display:block}.quiz #sw,.quiz .acts,.quiz nav,.quiz header,.quiz #title,.opening nav,.opening #sw,.opening .acts{display:none}.quiz #vTree{padding-top:calc(var(--t) + 14px);padding-bottom:calc(var(--b) + 14px)}
 #prog{display:flex;justify-content:space-between;align-items:center;height:22px;border-bottom:1px solid #3a3f52;margin-bottom:12px}#prog i{width:11px;height:15px;border-radius:0 0 6px 6px;background:#2c3040;transform:translateY(8px)}#prog i.on:nth-child(3n+1){background:#ff6b5e}#prog i.on:nth-child(3n+2){background:#ffe07a}#prog i.on:nth-child(3n){background:#7ad7ff}#prog i.now{box-shadow:0 0 0 2px #fff}
-#hint{font-size:14px;color:#ffb469;text-align:center}#qt{font-size:31px;line-height:1.05;text-align:center;margin:6px 0 12px}#opts{display:grid;gap:8px}#opts button{min-height:50px;font-size:22px;background:#1c1f2bf2;box-shadow:inset 0 0 0 1px #41465a}#quit{display:block;margin:6px auto 0;background:none;font-size:17px;color:var(--dim);min-height:44px}
+#hint{font-size:14px;color:#ffb469;text-align:center}#qt{font-size:31px;line-height:1.05;text-align:center;margin:6px 0 12px}#opts{display:grid;gap:8px}#opts button{min-height:50px;font-size:22px;background:#1c1f2bf2;box-shadow:inset 0 0 0 1px #41465a}#quit[hidden]{display:none!important}#quit{display:block;margin:6px auto 0;background:none;font-size:17px;color:var(--dim);min-height:44px}
 @media(min-width:560px){#opts{grid-template-columns:1fr 1fr}}
 @media(max-height:640px){#opts{grid-template-columns:1fr 1fr}#opts button{font-size:19px}#qt{font-size:26px}#title{min-height:50px}#title b{font-size:26px}}
 </style>
@@ -1138,7 +1138,9 @@ function title(w){const t=tree,r=RAR[t.rar];$('#title').innerHTML=`<em style="co
 /* ---- Опрос ---- */
 let quiz=null,seed0=Math.floor(Math.random()*1e6);const POOL=Object.keys(TAG);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function startQuiz(){quiz={q:shuffle(Q).slice(0,8),i:0,score:{},c:{},r:Object.fromEntries(POOL.map(i=>[i,Math.random()]))};seed0++;S.bg='';S.pal=0;go('tree',1);document.body.classList.add('quiz');show({id:'seed',make(b){SPROUT.make(b)}},{bg:'stars',gar:'none',orn:'none',top:'none',cs:'classic'});$('#title').innerHTML='';ask();layout()}
+/* первый опрос обязателен: без него нет ни меню, ни пакетов */
+const firstQuiz=()=>!S.quiz&&!S.opened&&!Object.keys(S.seen).length;
+function startQuiz(){$('#quit').hidden=firstQuiz();quiz={q:shuffle(Q).slice(0,8),i:0,score:{},c:{},r:Object.fromEntries(POOL.map(i=>[i,Math.random()]))};seed0++;S.bg='';S.pal=0;go('tree',1);document.body.classList.add('quiz');show({id:'seed',make(b){SPROUT.make(b)}},{bg:'stars',gar:'none',orn:'none',top:'none',cs:'classic'});$('#title').innerHTML='';ask();layout()}
 function ask(){const q=quiz.q[quiz.i];$('#hint').textContent=quiz.i?'':S.quiz?pick(AGAIN):'Каждый ответ меняет ёлку';$('#qt').textContent=q[0];$('#prog').innerHTML=Array.from({length:8},(_,i)=>`<i class="${i<quiz.i?'on':i==quiz.i?'now':''}"></i>`).join('');$('#prog').setAttribute('aria-label',`Вопрос ${quiz.i+1} из 8`);$('#opts').innerHTML=shuffle([1,2,3,4]).map(k=>`<button data-o="${k}">${q[k][0]}</button>`).join('')}
 $('#opts').addEventListener('click',e=>{
   const b=e.target.closest('[data-o]');if(!b||!quiz)return;const a=quiz.q[quiz.i][+b.dataset.o];sfx('pick');
@@ -1298,7 +1300,7 @@ let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{layo
 
 /* ---- Старт ---- */
 $('#snow').setAttribute('aria-pressed',!!S.snow);$$('.snd').forEach(b=>b.textContent=S.sound?'Звук вкл':'Звук выкл');coins();
-const boot=()=>{if(S.hello){offline(S.ts);go('tree')}else waitMode();requestAnimationFrame(frame)};
+const boot=()=>{if(S.hello){offline(S.ts);if(firstQuiz())startQuiz();else go('tree')}else waitMode();requestAnimationFrame(frame)};
 Promise.race([document.fonts?Promise.all([document.fonts.load('600 16px "JetBrains Mono"','Aя@'),document.fonts.load('600 16px Handjet','Ая1')]):0,new Promise(r=>setTimeout(r,1200))]).then(boot,boot);
 }
 

@@ -328,7 +328,9 @@ function title(w){const t=tree,r=RAR[t.rar];$('#title').innerHTML=`<em style="co
 /* ---- Опрос ---- */
 let quiz=null,seed0=Math.floor(Math.random()*1e6);const POOL=Object.keys(TAG);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function startQuiz(){quiz={q:shuffle(Q).slice(0,8),i:0,score:{},c:{},r:Object.fromEntries(POOL.map(i=>[i,Math.random()]))};seed0++;S.bg='';S.pal=0;go('tree',1);document.body.classList.add('quiz');show({id:'seed',make(b){SPROUT.make(b)}},{bg:'stars',gar:'none',orn:'none',top:'none',cs:'classic'});$('#title').innerHTML='';ask();layout()}
+/* первый опрос обязателен: без него нет ни меню, ни пакетов */
+const firstQuiz=()=>!S.quiz&&!S.opened&&!Object.keys(S.seen).length;
+function startQuiz(){$('#quit').hidden=firstQuiz();quiz={q:shuffle(Q).slice(0,8),i:0,score:{},c:{},r:Object.fromEntries(POOL.map(i=>[i,Math.random()]))};seed0++;S.bg='';S.pal=0;go('tree',1);document.body.classList.add('quiz');show({id:'seed',make(b){SPROUT.make(b)}},{bg:'stars',gar:'none',orn:'none',top:'none',cs:'classic'});$('#title').innerHTML='';ask();layout()}
 function ask(){const q=quiz.q[quiz.i];$('#hint').textContent=quiz.i?'':S.quiz?pick(AGAIN):'Каждый ответ меняет ёлку';$('#qt').textContent=q[0];$('#prog').innerHTML=Array.from({length:8},(_,i)=>`<i class="${i<quiz.i?'on':i==quiz.i?'now':''}"></i>`).join('');$('#prog').setAttribute('aria-label',`Вопрос ${quiz.i+1} из 8`);$('#opts').innerHTML=shuffle([1,2,3,4]).map(k=>`<button data-o="${k}">${q[k][0]}</button>`).join('')}
 $('#opts').addEventListener('click',e=>{
   const b=e.target.closest('[data-o]');if(!b||!quiz)return;const a=quiz.q[quiz.i][+b.dataset.o];sfx('pick');
@@ -488,6 +490,6 @@ let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{layo
 
 /* ---- Старт ---- */
 $('#snow').setAttribute('aria-pressed',!!S.snow);$$('.snd').forEach(b=>b.textContent=S.sound?'Звук вкл':'Звук выкл');coins();
-const boot=()=>{if(S.hello){offline(S.ts);go('tree')}else waitMode();requestAnimationFrame(frame)};
+const boot=()=>{if(S.hello){offline(S.ts);if(firstQuiz())startQuiz();else go('tree')}else waitMode();requestAnimationFrame(frame)};
 Promise.race([document.fonts?Promise.all([document.fonts.load('600 16px "JetBrains Mono"','Aя@'),document.fonts.load('600 16px Handjet','Ая1')]):0,new Promise(r=>setTimeout(r,1200))]).then(boot,boot);
 }
