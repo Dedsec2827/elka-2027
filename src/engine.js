@@ -195,15 +195,15 @@ class Ascii{
   put(c,r,ch,m,l,z=-50){if(c<0||r<0||c>=this.cols||r>=this.rows)return;const k=r*this.cols+c;if(z<this.Z[k])return;this.Z[k]=z;this.G[k]=GI[ch]??0;this.C[k]=(typeof m=='number'?m:MI[m])*4+clamp(l|0,0,3)}
   px(x,y,ch,m,l,z){this.put(Math.floor(x*this.d/this.gw),Math.floor(y*this.d/this.gh),ch,m,l,z)}
   /* модель: rot — поворот, rev — насколько выросла 0..1 */
-  model(M,{cx,cy,s,rot=0,tilt=.17,rev=1,t=0,roll=0}){
+  model(M,{cx,cy,s,rot=0,tilt=.17,rev=1,t=0,roll=0,tint=null,zb=0}){
     const{F,K,J,n}=M,{cols,rows,Z,G,C}=this,kx=this.d/this.gw,ky=this.d/this.gh,cr=cos(rot),sr=sin(rot),ct=cos(tilt),st=sin(tilt),co=cos(roll),so=sin(roll),cut=-1.12+rev*2.3;
     const bl=[0,1,2].map(i=>sin(t*2.6+i*2.1)>-.2?3:1);
     for(let i=0;i<n;i+=this.stride){
       const p=i*6,Y=F[p+1];if(Y>cut)continue;
-      const X=F[p],V=F[p+2],x=X*cr+V*sr,z=-X*sr+V*cr;let y2=Y*ct-z*st;const z2=Y*st+z*ct,w=3.8/(3.8-z2);let xx=x*w,yy=y2*w;
+      const X=F[p],V=F[p+2],x=X*cr+V*sr,z=-X*sr+V*cr;let y2=Y*ct-z*st;let z2=Y*st+z*ct;const w=3.8/(3.8-z2);z2+=zb;let xx=x*w,yy=y2*w;
       if(roll){const q=xx*co-yy*so;yy=xx*so+yy*co;xx=q}
       const c=(cx+xx*s)*kx|0,r=(cy-yy*s)*ky|0;if(c<0||r<0||c>=cols||r>=rows)continue;const k=r*cols+c;if(z2<=Z[k])continue;Z[k]=z2;
-      const nx=F[p+3]*cr+F[p+5]*sr,nz=-F[p+3]*sr+F[p+5]*cr,ny=F[p+4]*ct-nz*st,m=K[i];
+      const nx=F[p+3]*cr+F[p+5]*sr,nz=-F[p+3]*sr+F[p+5]*cr,ny=F[p+4]*ct-nz*st,m=tint?tint(i,X,Y,V,K[i],nx,nz):K[i];
       let u=clamp(.2-.42*nx+.42*ny+.62*(F[p+4]*st+nz*ct),.05,1),l;
       if(m>7&&m<11)l=bl[m-8],u=l/3;else if(m==15)l=3,u=.55+J[i]/600;else l=u<.28?0:u<.52?1:u<.86?2:3;
       if(rev<1&&Y>cut-.09)l=3;

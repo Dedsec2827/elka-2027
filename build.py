@@ -6,5 +6,5 @@ for fam,d,w in [('Handjet','handjet',600),('Handjet','handjet',700),('JetBrains 
         b=base64.b64encode(open(f'{f}{d}/files/{d}-{sub}-{w}-normal.woff2','rb').read()).decode()
         ww='500 600' if d=='jetbrains-mono' else w
         css+=f"@font-face{{font-family:'{fam}';font-weight:{ww};font-display:swap;src:url(data:font/woff2;base64,{b}) format('woff2');unicode-range:{rng}}}\n"
-h=open(r+'src/page.html').read().replace('/*FONTS*/',css).replace('/*JS*/',''.join(open(r+'src/'+x).read() for x in ['engine.js','trees.js','trees2.js','trees3.js','secrets.js','bgs.js','data.js','quiz.js','app.js']))
+h=open(r+'src/page.html').read().replace('/*FONTS*/',css).replace('/*JS*/',''.join(open(r+'src/'+x).read() for x in ['engine.js','trees.js','trees2.js','trees3.js','secrets.js','finaltree.js','bgs.js','data.js','quiz.js','app.js']))
 open(r+'index.html','w').write(h);print(len(h)//1024,'KB')
