@@ -205,7 +205,7 @@ class Ascii{
       if(roll){const q=xx*co-yy*so;yy=xx*so+yy*co;xx=q}
       const c=(cx+xx*s)*kx|0,r=(cy-yy*s)*ky|0;if(c<0||r<0||c>=cols||r>=rows)continue;const k=r*cols+c;if(z2<=Z[k])continue;
       const nx=F[p+3]*cr+F[p+5]*sr,nz=-F[p+3]*sr+F[p+5]*cr,ny=F[p+4]*ct-nz*st,m=tint?tint(i,X,Y,V,K[i],nx,nz):K[i];if(m<0)continue;Z[k]=z2;
-      let u=clamp(.2-.42*nx+.42*ny+.62*(F[p+4]*st+nz*ct),.05,1),l;if(m>=GLOWI)u=.4+u*.6;
+      let u=clamp(.27-.27*nx+.36*ny+.64*(F[p+4]*st+nz*ct),.17,1),l;if(m>=GLOWI)u=.4+u*.6;
       if(m>7&&m<11)l=bl[m-8],u=l/3;else if(m==15)l=3,u=.55+J[i]/600;else l=u<.28?0:u<.52?1:u<.86?2:3;
       if(rev<1&&Y>cut-.09)l=3;
       const cs=this.cs[m];G[k]=cs[Math.min(cs.length-1,Math.max(0,(u*.8+J[i]/255*.34)*cs.length|0))];C[k]=m*4+l;
@@ -229,6 +229,6 @@ class Ascii{
 function thumb(M,pal,cv,rot=.45,dim=0){
   const W=34,H=44,Z=new Float32Array(W*H).fill(-9),x=cv.getContext('2d'),p={...BASE,...pal},cr=cos(rot),sr=sin(rot);cv.width=W;cv.height=H;const im=x.createImageData(W,H);
   for(let i=0;i<M.n;i++){const f=i*6,X=M.F[f],Y=M.F[f+1],V=M.F[f+2],a=X*cr+V*sr,z=-X*sr+V*cr,c=Math.floor(W/2+a*21),r=Math.floor(H/2+1-Y*20+z*2.5);if(c<0||r<0||c>=W||r>=H)continue;const k=r*W+c;if(z<=Z[k])continue;Z[k]=z;
-    const nz=-M.F[f+3]*sr+M.F[f+5]*cr,nx=M.F[f+3]*cr+M.F[f+5]*sr,m=M.K[i],u=clamp(.25-.4*nx+.4*M.F[f+4]+.6*nz,.05,1),l=m>7&&m<11?dim?0:3:m==15?3:u<.3?0:u<.55?1:u<.85?2:3,q=shade(p[MATS[m]],l);im.data.set([...q,255],k*4)}
+    const nz=-M.F[f+3]*sr+M.F[f+5]*cr,nx=M.F[f+3]*cr+M.F[f+5]*sr,m=M.K[i],u=clamp(.3-.3*nx+.38*M.F[f+4]+.62*nz,.15,1),l=m>7&&m<11?dim?0:3:m==15?3:u<.3?0:u<.55?1:u<.85?2:3,q=shade(p[MATS[m]],l);im.data.set([...q,255],k*4)}
   x.putImageData(im,0,0);
 }
