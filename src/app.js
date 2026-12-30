@@ -168,7 +168,7 @@ let flashC='#fff';
 function earn(dt){const r=rate(S);if(r){S.coins+=r*dt;if(Math.floor(time*4)!=Math.floor((time-dt)*4))coins()}}
 function coins(){const t=fmt(S.coins);$$('.coins').forEach(e=>e.textContent=t);$$('[data-cost]').forEach(b=>b.disabled=S.coins<+b.dataset.cost)}
 setInterval(save,4000);addEventListener('pagehide',save);
-let awayAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){awayAt=Date.now();save();if(AC)AC.suspend()}else{if(awayAt)offline(awayAt);awayAt=0;last=performance.now();if(AC&&S.sound)AC.resume()}});
+let awayAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){awayAt=Date.now();save();if(AC)AC.suspend()}else{askUi();giftUi();if(awayAt)offline(awayAt);awayAt=0;last=performance.now();if(AC&&S.sound)AC.resume()}});
 function offline(from){const s=clamp((Date.now()-from)/1000,0,8*3600),g=Math.floor(s*rate(S)*.35);if(s>60&&g>0){S.coins+=g;coins();toast(`Пока тебя не было, прикатилось ${fmt(g)} ${plural(g,'мандаринка','мандаринки','мандаринок')}`)}}
 
 /* ===== Серёжа и мандаринки ===== */
@@ -328,9 +328,12 @@ function title(w){const t=tree,r=RAR[t.rar];$('#title').innerHTML=`<em style="co
 /* ---- Опрос ---- */
 let quiz=null,seed0=Math.floor(Math.random()*1e6);const POOL=Object.keys(TAG);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* опрос раз в день: после него кнопка прячется до завтра, а вопросы не повторяются, пока не кончатся все */
+const quizDay=()=>today().toDateString();function askUi(){$('#ask').hidden=S.qday==quizDay()}
+function questions(){let old=new Set(S.qs||[]),left=Q.map((q,i)=>i).filter(i=>!old.has(i));if(left.length<8){const add=shuffle(Q.map((q,i)=>i).filter(i=>old.has(i))).slice(0,8-left.length);left=left.concat(add);S.qs=[]}return shuffle(left).slice(0,8)}
 /* первый опрос обязателен: без него нет ни меню, ни пакетов */
 const firstQuiz=()=>!S.quiz&&!S.opened&&!Object.keys(S.seen).length;
-function startQuiz(){$('#quit').hidden=firstQuiz();quiz={q:shuffle(Q).slice(0,8),i:0,score:{},c:{},r:Object.fromEntries(POOL.map(i=>[i,Math.random()]))};seed0++;S.bg='';S.pal=0;go('tree',1);document.body.classList.add('quiz');show({id:'seed',make(b){SPROUT.make(b)}},{bg:'stars',gar:'none',orn:'none',top:'none',cs:'classic'});$('#title').innerHTML='';ask();layout()}
+function startQuiz(){$('#quit').hidden=firstQuiz();const ids=questions();quiz={ids,q:ids.map(i=>Q[i]),i:0,score:{},c:{},r:Object.fromEntries(POOL.map(i=>[i,Math.random()]))};seed0++;S.bg='';S.pal=0;go('tree',1);document.body.classList.add('quiz');show({id:'seed',make(b){SPROUT.make(b)}},{bg:'stars',gar:'none',orn:'none',top:'none',cs:'classic'});$('#title').innerHTML='';ask();layout()}
 function ask(){const q=quiz.q[quiz.i];$('#hint').textContent=quiz.i?'':S.quiz?pick(AGAIN):'Каждый ответ меняет ёлку';$('#qt').textContent=q[0];$('#prog').innerHTML=Array.from({length:8},(_,i)=>`<i class="${i<quiz.i?'on':i==quiz.i?'now':''}"></i>`).join('');$('#prog').setAttribute('aria-label',`Вопрос ${quiz.i+1} из 8`);$('#opts').innerHTML=shuffle([1,2,3,4]).map(k=>`<button data-o="${k}">${q[k][0]}</button>`).join('')}
 $('#opts').addEventListener('click',e=>{
   const b=e.target.closest('[data-o]');if(!b||!quiz)return;const a=quiz.q[quiz.i][+b.dataset.o];sfx('pick');
@@ -340,7 +343,7 @@ $('#opts').addEventListener('click',e=>{
   /* меняем только то, что этой форме подходит */
   if(base.orn=='none'||best=='pomegranate'||best=='lemon'){delete c.orn;delete c.on;delete c.or}if(base.gar=='none')delete c.gar;if(base.top=='none')delete c.top;c.seed=seed0;
   if(quiz.i<8){show(best,c);ask();return}
-  const old=S.seen[best],day=new Date().toDateString(),gives=S.qday!=day;setTimeout(()=>{secrets();giftUi()},4500);quiz=null;S.quiz++;if(gives){S.qday=day;S.seen[best]=(old||0)+1}S.cur={id:best,c,pal:S.pal};document.body.classList.remove('quiz');show(best,c);layout();burst(stage.cx,stage.cy,200);flashC=RAR[tree.rar][2];flash=.6;sfx('win');title();$('#title em').textContent=RAR[tree.rar][0]+(gives&&!old?' · новая!':'');if(!S.gift){S.gift=1;S.coins=Math.max(S.coins+30,PACKS[0][1]+5);coins()}save();swatches();
+  const old=S.seen[best],day=quizDay(),gives=S.qday!=day;S.qs=[...(S.qs||[]),...quiz.ids];setTimeout(()=>{secrets();giftUi()},4500);quiz=null;S.quiz++;if(gives){S.qday=day;S.seen[best]=(old||0)+1}askUi();S.cur={id:best,c,pal:S.pal};document.body.classList.remove('quiz');show(best,c);layout();burst(stage.cx,stage.cy,200);flashC=RAR[tree.rar][2];flash=.6;sfx('win');title();$('#title em').textContent=RAR[tree.rar][0]+(gives&&!old?' · новая!':'');if(!S.gift){S.gift=1;S.coins=Math.max(S.coins+30,PACKS[0][1]+5);coins()}save();swatches();
   setTimeout(()=>toast(!S.opened?'Теперь загляни в «Пакеты»: на первый мандаринок уже хватает':gives?'Опрос дарит ёлку в коллекцию раз в день. Остальные ждут в пакетах':'Сегодняшняя ёлка из опроса уже в коллекции. Эту можно просто рассматривать'),1800)});
 $('#quit').onclick=()=>{quiz=null;document.body.classList.remove('quiz');openCur();layout()};
 
@@ -435,7 +438,7 @@ function openCur(){const c=S.cur;if(c&&TI[c.id]){S.pal=S.pal||c.pal||0;show(c.id
 /* только ёлка, без кнопок */
 function clean(on){document.body.classList.toggle('clean',on);place();if(on&&!S.eye){S.eye=1;save();toast('Крути пальцем. Нажми на экран, чтобы вернуть кнопки')}}
 $('#eye').onclick=()=>{sfx('pick');clean(true)};
-function go(v,quiet){if(mode=='finale')return;document.body.classList.remove('fin');clean(false);if(yard){keepYard();yard=0;document.body.classList.remove('yard');balls=[];hold=null;parts=[]}$('#bgs').classList.remove('on');won=null;if(v!='tree'){quiz=null;document.body.classList.remove('quiz','opening')}document.body.dataset.v=v;$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go==v?'page':'false'));mode=v=='tree'?'tree':v=='guy'?'guy':'grid';$$('.view').forEach(e=>e.scrollTop=0);
+function go(v,quiet){if(mode=='finale')return;askUi();document.body.classList.remove('fin');clean(false);if(yard){keepYard();yard=0;document.body.classList.remove('yard');balls=[];hold=null;parts=[]}$('#bgs').classList.remove('on');won=null;if(v!='tree'){quiz=null;document.body.classList.remove('quiz','opening')}document.body.dataset.v=v;$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go==v?'page':'false'));mode=v=='tree'?'tree':v=='guy'?'guy':'grid';$$('.view').forEach(e=>e.scrollTop=0);
   if(v=='tree'){layout();if(!quiet)openCur()}giftUi();if(!quiet)setTimeout(secrets,900);if(v=='guy'){guySize();asya.x=serg.x=null;fruit=[];drawUps();guest=null;nextGuest=time+18+Math.random()*20;talk(S.intro?0:1);$('#joy').textContent=S.me?'Нажимай, а мы будем ловить':S.intro?'Нажимай, мандаринки полетят к Асе':'Нажми, чтобы продолжить'}if(v=='packs')drawPacks();if(v=='coll')drawGrid();coins()}
 $('nav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!document.body.classList.contains('opening')){sfx('pick');go(b.dataset.go)}});
 $('#ask').onclick=()=>{sfx('pick');startQuiz()};$('#toPacks').onclick=()=>{sfx('pick');go('packs')};
