@@ -155,7 +155,7 @@ function frame(now){
     if(!drag){if(cfg&&cfg.face){rot+=vr;vr*=.94;if(Math.abs(vr)<.004){const r=Math.atan2(sin(rot),cos(rot));rot=r+(.62*sin(time*.6)-r)*Math.min(1,dt*1.4)}}else{rot+=vr+(calm?0:dt*.5);vr*=.94}}
     const cap=quiz&&quiz.i?.17+.045*quiz.i:1;if(calm&&cap<1)rev=cap;if(rev<cap)rev=Math.min(cap,rev+dt/1.25);
     if(model){let x=0,ro=0;if(mode=='bag'){bagShake*=.9;ro=sin(time*38)*bagShake*.16;x=sin(time*31)*bagShake*9}
-      A.model(model,{cx:stage.cx+x,cy:stage.cy,s:stage.s*(mode=='bag'?bagS:1),rot:mode=='bag'?.45*sin(time*.9):rot,t:time,rev,roll:ro,tint:dyn&&mode!='bag'?dyn.tint:null})}
+      A.model(model,{cx:stage.cx+x,cy:stage.cy,s:stage.s*(mode=='bag'?bagS:dyn?.82:1),rot:mode=='bag'?.45*sin(time*.9):rot,t:time,rev,roll:ro,tint:dyn&&mode!='bag'?dyn.tint:null});if(dyn&&mode!='bag')A.model(dyn.shell,{cx:stage.cx,cy:stage.cy,s:stage.s*.82,rot,t:time,rev,zb:-.2})}
     if(quiz&&quiz.i)veil(cap);
     particles(dt);
   }

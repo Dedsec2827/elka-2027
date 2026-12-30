@@ -7,6 +7,7 @@ const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCod
 const MATS=['leaf','leaf2','trunk','snow','gold','o1','o2','o3','la','lb','lc','red','dark','cream','pink','top','b1','b2','b3','blue','ink','fir1','fir2'];
 const MI=Object.fromEntries(MATS.map((m,i)=>[m,i]));
 const BASE={leaf:'#3fbf5f',leaf2:'#2a8a4a',trunk:'#a06a3c',snow:'#eef4ff',gold:'#f5c64f',o1:'#ff4d4d',o2:'#4aa8ff',o3:'#ffc93c',la:'#ff6b5e',lb:'#ffe07a',lc:'#7ad7ff',red:'#e8323c',dark:'#5a5f78',cream:'#f6e3bd',pink:'#ff8fc0',top:'#ffd95a',b1:'#6b7390',b2:'#3d4560',b3:'#8b93b8',blue:'#4a90ff',ink:'#262a38',fir1:'#3fbf5f',fir2:'#2a8a4a'};
+let GLOWI=999; /* радужные материалы не уходят в тень */
 const EMIT=new Set([8,9,10,15].map(Number));
 
 class B{
@@ -202,9 +203,9 @@ class Ascii{
       const p=i*6,Y=F[p+1];if(Y>cut)continue;
       const X=F[p],V=F[p+2],x=X*cr+V*sr,z=-X*sr+V*cr;let y2=Y*ct-z*st;let z2=Y*st+z*ct;const w=3.8/(3.8-z2);z2+=zb;let xx=x*w,yy=y2*w;
       if(roll){const q=xx*co-yy*so;yy=xx*so+yy*co;xx=q}
-      const c=(cx+xx*s)*kx|0,r=(cy-yy*s)*ky|0;if(c<0||r<0||c>=cols||r>=rows)continue;const k=r*cols+c;if(z2<=Z[k])continue;Z[k]=z2;
-      const nx=F[p+3]*cr+F[p+5]*sr,nz=-F[p+3]*sr+F[p+5]*cr,ny=F[p+4]*ct-nz*st,m=tint?tint(i,X,Y,V,K[i],nx,nz):K[i];
-      let u=clamp(.2-.42*nx+.42*ny+.62*(F[p+4]*st+nz*ct),.05,1),l;
+      const c=(cx+xx*s)*kx|0,r=(cy-yy*s)*ky|0;if(c<0||r<0||c>=cols||r>=rows)continue;const k=r*cols+c;if(z2<=Z[k])continue;
+      const nx=F[p+3]*cr+F[p+5]*sr,nz=-F[p+3]*sr+F[p+5]*cr,ny=F[p+4]*ct-nz*st,m=tint?tint(i,X,Y,V,K[i],nx,nz):K[i];if(m<0)continue;Z[k]=z2;
+      let u=clamp(.2-.42*nx+.42*ny+.62*(F[p+4]*st+nz*ct),.05,1),l;if(m>=GLOWI)u=.4+u*.6;
       if(m>7&&m<11)l=bl[m-8],u=l/3;else if(m==15)l=3,u=.55+J[i]/600;else l=u<.28?0:u<.52?1:u<.86?2:3;
       if(rev<1&&Y>cut-.09)l=3;
       const cs=this.cs[m];G[k]=cs[Math.min(cs.length-1,Math.max(0,(u*.8+J[i]/255*.34)*cs.length|0))];C[k]=m*4+l;
