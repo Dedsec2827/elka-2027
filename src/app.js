@@ -131,13 +131,13 @@ sky.addEventListener('pointerdown',e=>{
   if(drag||hold)return;try{sky.setPointerCapture(e.pointerId)}catch{}
   if(mode=='wait'){yardDown(e);return}
   if(mode=='bag'){tapBag();return}
-  drag={id:e.pointerId,x:e.clientX,r:rot,lx:e.clientX,t:performance.now()};vr=0;
+  drag={id:e.pointerId,x:e.clientX,r:rot,lx:e.clientX,t:performance.now(),t0:performance.now()};vr=0;
 });
 sky.addEventListener('pointermove',e=>{
   if(hold&&hold.id==e.pointerId)yardMove(e);
   if(drag&&drag.id==e.pointerId){const dx=e.clientX-drag.lx;rot+=dx*.0095;vr=dx*.0095;drag.lx=e.clientX}
 });
-const up=e=>{if(hold&&hold.id==e.pointerId)yardUp();if(drag&&drag.id==e.pointerId){if(performance.now()-drag.t>40&&Math.abs(vr)<.002)vr=0;drag=null}};
+const up=e=>{if(hold&&hold.id==e.pointerId)yardUp();if(drag&&drag.id==e.pointerId){if(performance.now()-drag.t>40&&Math.abs(vr)<.002)vr=0;if(e.type=='pointerup'&&document.body.classList.contains('clean')&&Math.abs(e.clientX-drag.x)<7&&performance.now()-drag.t0<400)clean(false);drag=null}};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
 
 /* ---- Кадр ---- */
@@ -362,9 +362,9 @@ $('#grid').addEventListener('click',e=>{const f=e.target.closest('[data-b]');if(
 
 /* ---- Секретные ёлки ---- */
 let testDay='';const today=()=>testDay?new Date(testDay+'T12:00:00'):new Date(),dayKey=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
-const COND={s_cat:()=>S.pets>=27,s_snow:()=>S.men>=6,s_jars:()=>S.gran>=10,s_star:()=>{const d=today();return d.getMonth()==0&&d.getDate()==7},s_nest:()=>TREES.filter(t=>t.rar==6).every(t=>S.seen[t.id])};
+const COND={s_cat:()=>S.pets>=27,s_snow:()=>S.men>=6,s_jars:()=>S.gran>=10,s_nest:()=>TREES.filter(t=>t.rar==6).every(t=>S.seen[t.id])};
 /* до полуночи копим молча, показываем после открытия сайта */
-function secrets(){if(!S.hello||quiz||won||document.body.classList.contains('opening'))return;const t=SECRET.find(t=>!S.seen[t.id]&&COND[t.id]());if(!t)return;S.seen[t.id]=1;save();
+function secrets(){if(document.body.classList.contains('clean')||!S.hello||quiz||won||document.body.classList.contains('opening'))return;const t=SECRET.find(t=>!S.seen[t.id]&&COND[t.id]());if(!t)return;S.seen[t.id]=1;save();
   const e=$('#secret');$('#secname').textContent=t.name;$('#secnote').textContent=t.note;const c=$('#secpic');c.getContext('2d').clearRect(0,0,34,44);c.getContext('2d').drawImage(thumbOf(t),0,0);e.dataset.t=t.id;e.classList.add('on');sfx('legend');buzz(40)}
 $('#secgo').onclick=()=>{$('#secret').classList.remove('on');S.cur={id:$('#secret').dataset.t};S.pal=0;S.bg='';save();go('tree');burst(stage.cx,stage.cy,240);secrets()};
 $('#secx').onclick=()=>{$('#secret').classList.remove('on');secrets()};
@@ -393,7 +393,7 @@ function forestFrame(dt){
   const snow=['#8f9fc8','#a9b7da','#c0cce8','#d3ddf1','#e3eaf8'];let r=-1;const base=q=>FH*(.4+.125*q);
   for(let q=0;q<5;q++){for(let x=0;x<FW;x+=2)F(x,base(q)-7+2.5*sin((x+cam)*.05+q*2),2,FH,snow[q]);
     for(const w of wood)if(w.row==q){const x=w.x-cam,s=w.sc,W=34*s,H=44*s;if(x<-W||x>FW+W)continue;F(x-W*.3,w.y-1,W*.6,2,'#7f8fb8');const c=thumbs[w.t.id];if(c)fx.drawImage(sin(time*2+w.x)>0?c:c.dim||c,Math.round(x-W/2),Math.round(w.y-H*.93),Math.round(W),Math.round(H))}}
-  if(cam<90){const g0=gx,x=22-cam;gx=fx;const pa={x:x-1,chew:0,arms:[0,.5],hw:7};fx.save();fx.translate(0,FH-4-FH*.0);fx.scale(.9,.9);drawAsya({...pa,x:(x)/.9},-2,0);if(S.me)drawMe({x:(x+26)/.9,chew:0,arms:[0,.5],hw:10},-2,0);fx.restore();gx=g0}
+  if(cam<90){const g0=gx,x=22-cam;gx=fx;const pa={x:x-1,chew:0,arms:[0,.5],hw:7};fx.save();fx.translate(0,FH-4-FH*.0);fx.scale(.9,.9);drawAsya({...pa,x:(x)/.9},-2,0);fx.restore();gx=g0}
   for(const s of flakes){s.fy=(s.fy??Math.random()*FH)+s.v*.35*dt;if(s.fy>FH)s.fy=0;F((s.x/fu+sin(time+s.p)*3)%FW,s.fy,1,1,'#ffffff')}
 }
 fc.addEventListener('pointerdown',e=>{try{fc.setPointerCapture(e.pointerId)}catch{}fdrag={x:e.clientX,y:e.clientY,l:e.clientX,m:0,t:performance.now()};camv=0});
@@ -406,7 +406,10 @@ $('#yback').onclick=()=>{keepYard();yard=0;document.body.classList.remove('yard'
 
 /* ---- Навигация ---- */
 function openCur(){const c=S.cur;if(c&&TI[c.id]){S.pal=S.pal||c.pal||0;show(c.id,c.c);title()}else{show('classic');$('#title').innerHTML='<b>Твоей ёлки ещё нет</b><span>Ответь на восемь вопросов, и она вырастет</span>'}swatches()}
-function go(v,quiet){if(yard){keepYard();yard=0;document.body.classList.remove('yard');balls=[];hold=null;parts=[]}$('#bgs').classList.remove('on');won=null;if(v!='tree'){quiz=null;document.body.classList.remove('quiz','opening')}document.body.dataset.v=v;$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go==v?'page':'false'));mode=v=='tree'?'tree':v=='guy'?'guy':'grid';$$('.view').forEach(e=>e.scrollTop=0);
+/* только ёлка, без кнопок */
+function clean(on){document.body.classList.toggle('clean',on);place();if(on&&!S.eye){S.eye=1;save();toast('Крути пальцем. Нажми на экран, чтобы вернуть кнопки')}}
+$('#eye').onclick=()=>{sfx('pick');clean(true)};
+function go(v,quiet){clean(false);if(yard){keepYard();yard=0;document.body.classList.remove('yard');balls=[];hold=null;parts=[]}$('#bgs').classList.remove('on');won=null;if(v!='tree'){quiz=null;document.body.classList.remove('quiz','opening')}document.body.dataset.v=v;$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go==v?'page':'false'));mode=v=='tree'?'tree':v=='guy'?'guy':'grid';$$('.view').forEach(e=>e.scrollTop=0);
   if(v=='tree'){layout();if(!quiet)openCur()}giftUi();if(!quiet)setTimeout(secrets,900);if(v=='guy'){guySize();asya.x=serg.x=null;fruit=[];drawUps();guest=null;nextGuest=time+18+Math.random()*20;talk(S.intro?0:1);$('#joy').textContent=S.me?'Нажимай, а мы будем ловить':S.intro?'Нажимай, мандаринки полетят к Асе':'Нажми, чтобы продолжить'}if(v=='packs')drawPacks();if(v=='coll')drawGrid();coins()}
 $('nav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!document.body.classList.contains('opening')){sfx('pick');go(b.dataset.go)}});
 $('#ask').onclick=()=>{sfx('pick');startQuiz()};$('#toPacks').onclick=()=>{sfx('pick');go('packs')};
@@ -450,7 +453,7 @@ function waitMode(){yard=0;document.body.classList.remove('yard');document.body.
 /* ---- Панель проверки: только для автора ---- */
 if(PREVIEW){$('#test').hidden=false;$('#tbtn').onclick=()=>{$('#tmenu').hidden=!$('#tmenu').hidden};
 $('#tmenu').onclick=e=>{const k=e.target.dataset.k;if(!k)return;$('#tmenu').hidden=true;document.body.classList.remove('quiz','opening');quiz=null;won=null;
-  testDay=k=='jan7'?'2027-01-07':k=='gift'?(testDay&&giftDay()<14?`2027-01-${String(giftDay()+1).padStart(2,'0')}`:'2027-01-01'):testDay;if(k=='jan7'||k=='gift'){S.hello=1;S.quiz=S.quiz||1;save();go('tree')}if(k=='guest'){S.hello=1;go('guy');nextGuest=0}if(k=='talk'){S.intro=0;S.me=0;S.up=[0,0,0,0,0];go('guy')}if(k=='wait'){testOpen=false;S.hello=0;waitMode()}if(k=='open'){testOpen=true;midnight()}if(k=='rich'){S.coins+=50000;coins();toast('+50 000 мандаринок');if(document.body.dataset.v=='packs')drawPacks()}if(k=='ups'){S.me=1;S.up=S.up.map(v=>Math.min(10,v+3));save();go('guy')}
+  testDay=k=='gift'?(testDay&&giftDay()<14?`2027-01-${String(giftDay()+1).padStart(2,'0')}`:'2027-01-01'):testDay;if(k=='gift'){S.hello=1;S.quiz=S.quiz||1;save();go('tree')}if(k=='guest'){S.hello=1;go('guy');nextGuest=0}if(k=='talk'){S.intro=0;S.me=0;S.up=[0,0,0,0,0];go('guy')}if(k=='wait'){testOpen=false;S.hello=0;waitMode()}if(k=='open'){testOpen=true;midnight()}if(k=='rich'){S.coins+=50000;coins();toast('+50 000 мандаринок');if(document.body.dataset.v=='packs')drawPacks()}if(k=='ups'){S.me=1;S.up=S.up.map(v=>Math.min(10,v+3));save();go('guy')}
   if(k=='all'){TREES.forEach(t=>S.seen[t.id]=S.seen[t.id]||1);S.hello=1;S.bgs=[...STARTBG,...BGNEW.map(b=>b.id)];save();go('coll')}
   if(k=='wipe'){for(const q in S)delete S[q];Object.assign(S,{coins:0,up:[0,0,0,0,0],seen:{},opened:0,pity:0,cur:null,pal:0,snow:1,sound:0,ts:Date.now(),hello:0,men:0,quiz:0,qday:'',bgs:[...STARTBG],bg:'',me:0,pets:0,gran:0,intro:0,gday:'',yard:[]});save();testOpen=false;balls=[];waitMode();coins()}}}
 
