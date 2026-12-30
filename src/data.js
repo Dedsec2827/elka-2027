@@ -8,4 +8,6 @@ const packCost=(s,i)=>{const n=Object.keys(s.seen).length,v=PACKS[i][1]*(1+Math.
 const bgCost=n=>Math.round((250+90*n+3.2*n*n)/50)*50;
 function rollTree(s,i,rnd=Math.random){
   let r;if(!s.opened)r=5;else if(s.pity+1>=PITY)r=rnd()<.2?6:5;else{let x=rnd()*100;r=PACKS[i][4].findIndex(o=>(x-=o)<0);if(r<0)r=6}
+  /* после трёх повторов подряд следующая точно новая: берём ненайденную самой близкой редкости */
+  if((s.dup||0)>=3){const left=TREES.filter(t=>!s.seen[t.id]);if(left.length){const d=Math.min(...left.map(t=>Math.abs(t.rar-r))),near=left.filter(t=>Math.abs(t.rar-r)==d);return near[Math.floor(rnd()*near.length)]}}
   const all=T.filter(t=>t.rar==r),fresh=all.filter(t=>!s.seen[t.id]),from=fresh.length&&rnd()<.82?fresh:all;return from[Math.floor(rnd()*from.length)]}

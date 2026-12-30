@@ -316,7 +316,7 @@ $('#packs').addEventListener('click',e=>{const b=e.target.closest('[data-pack]')
 function bagScene(name,a,b){const w0=won;go('tree',1);won=w0;document.body.classList.add('opening');mode='bag';taps=0;bagS=.72;dyn=null;model=makeModel(BAG,{},1);cfg={bg:'bokeh',face:1,pal:{}};A.set('classic');const p=BG.bokeh.p;A.palette({leaf:a,leaf2:b,top:'#ffe9a0',b1:p[0],b2:p[1],b3:p[2]});rev=0;$('#title').innerHTML=`<b>${name}</b><span>Нажми на пакет три раза</span>`;layout()}
 function openPack(i,free){
   const p=PACKS[i],c=packCost(S,i);if(won||!free&&S.coins<c)return;if(!free)S.coins-=c;won={t:rollTree(S,i),i};S.opened++;S.pity=won.t.rar>=5?0:S.pity+1;
-  won.fresh=!S.seen[won.t.id];S.seen[won.t.id]=(S.seen[won.t.id]||0)+1;if(!won.fresh){won.back=Math.round(c*.25);S.coins+=won.back}S.cur={id:won.t.id};S.bg='';save();
+  won.fresh=!S.seen[won.t.id];S.dup=won.fresh?0:(S.dup||0)+1;S.seen[won.t.id]=(S.seen[won.t.id]||0)+1;if(!won.fresh){won.back=Math.round(c*.25);S.coins+=won.back}S.cur={id:won.t.id};S.bg='';save();
   bagScene(p[0],p[2],p[3]);const w=won;setTimeout(()=>{w.m=makeModel(w.t,w.t.c,1)},60)}
 function openBg(free){
   const left=BGNEW.filter(b=>!S.bgs.includes(b.id)),c=bgCost(S.bgs.length-2);if(won||!left.length||!free&&S.coins<c)return;if(!free)S.coins-=c;won={bg:pick(left)};S.bgs.push(won.bg.id);S.bg=won.bg.id;if(!S.cur)S.cur={id:'classic'};save();bagScene('Пакет с фоном','#4a90d8','#7ad7ff')}
