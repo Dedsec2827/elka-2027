@@ -15,6 +15,8 @@ if(!Array.isArray(S.bgs))S.bgs=[...STARTBG];if(levels(S))S.me=1;let wiped=0;cons
 let testOpen=false;const isOpen=()=>testOpen||Date.now()>=TARGET||S.hello>0;
 
 /* ---- Экран: символьный холст ---- */
+/* телефон лежит на боку: показываем просьбу повернуть, а игру не перестраиваем */
+const lying=matchMedia('(orientation:landscape) and (max-height:540px) and (pointer:coarse)');
 const A=new Ascii($('#sky'));let mode='wait',model=null,tree=null,cfg=null,rot=.4,vr=0,rev=1,time=0,stage={cx:0,cy:0,s:100},flakes=[],stars=[],parts=[],drag=null,flash=0,bagShake=0,bagS=1;
 const SW=[null,['#e0454a','#b32a35','#ffd166','#fff','#ff9aa0'],['#dfe6f2','#a5b2c8','#ff5c5c','#5cb3ff','#ffc93c'],['#ff9ccb','#d9629c','#fff','#ffd166','#c58bff'],['#a9b8ff','#7486e0','#fff','#ff9ccb','#ffe07a'],['#5566f0','#3340b0','#ffd166','#ff5c7a','#7ad7ff'],['#e6b54a','#a87a26','#e8323c','#fff','#5cb3ff'],['#b6f04a','#78b52a','#ff5c9a','#fff','#ff9430'],['#45cf74','#26935a','#ff4d4d','#4aa8ff','#ffc93c'],['#48b4ff','#2478d0','#ffd166','#ff6ac0','#fff'],['#b06bff','#7a3bd0','#ffd166','#ff8fc0','#7ae0ff']];
 const palOf=(c,i)=>{const w=SW[i];return w?{...c.pal,leaf:w[0],leaf2:w[1],o1:w[2],o2:w[3],o3:w[4]}:c.pal};
@@ -109,7 +111,7 @@ function manMade(root){S.men++;save();root.hop=.9;sfx('win');buzz(25);const g=S.
 const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch{}};
 function say(t,ms=2600){const e=$('#say');e.textContent=t;e.classList.add('on');clearTimeout(quip);quip=setTimeout(()=>e.classList.remove('on'),ms)}
 /* снеговики остаются стоять до следующего визита */
-function keepYard(){S.yard=balls.filter(b=>!b.air).map(b=>[+(b.x/innerWidth).toFixed(3),+(b.y/innerHeight).toFixed(3),Math.round(b.r),balls.filter(b=>!b.air).indexOf(b.on)]);save()}
+function keepYard(){if(lying.matches)return;S.yard=balls.filter(b=>!b.air).map(b=>[+(b.x/innerWidth).toFixed(3),+(b.y/innerHeight).toFixed(3),Math.round(b.r),balls.filter(b=>!b.air).indexOf(b.on)]);save()}
 function loadYard(){balls=(Array.isArray(S.yard)?S.yard:[]).map(([x,y,r])=>newBall(x*innerWidth,y*innerHeight,r));(S.yard||[]).forEach(([,,,o],i)=>{if(o>=0&&balls[o]&&o!=i)balls[i].on=balls[o]});for(const b of balls)b.floor=b.y}
 function yardDown(e){const x=e.clientX,y=e.clientY,b=near(x,y);
   if(b){if(b.air){b.air=0;b.soft=0}const full=chain(rootOf(b)).length>=3,k=full?rootOf(b):b;if(!full&&k.on){k.floor=rootOf(k).y;k.on=null}hold={id:e.pointerId,b:k,dx:k.x-x,dy:k.y-y,x,y,tx:k.x,ty:k.y,full,h:[[performance.now(),x,y]]}}
@@ -144,7 +146,7 @@ addEventListener('pointerup',up);addEventListener('pointercancel',up);
 /* ---- Кадр ---- */
 let last=0,slow=0,frames=0;
 function frame(now){
-  requestAnimationFrame(frame);if(document.hidden)return;const el=now-last;if(el<31)return;last=now;const dt=Math.min(.08,el/1000);time+=dt;earn(dt);
+  requestAnimationFrame(frame);if(document.hidden)return;const el=now-last;if(el<31)return;last=now;const dt=Math.min(.08,el/1000);time+=dt;earn(dt);if(lying.matches)return;
   if(mode=='guy'){guyFrame(dt);return}if(mode=='grid'){if(tab=='forest')forestFrame(dt);return}
   const t0=performance.now();let lay=0;
   if(mode=='finale'){finaleScene(dt);return}
@@ -489,7 +491,9 @@ $('#tmenu').onclick=e=>{const k=e.target.dataset.k;if(!k)return;$('#tmenu').hidd
 /* ---- Чтобы страница не увеличивалась и не прыгала ---- */
 for(const ev of['gesturestart','gesturechange','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
-let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{layout();if(mode=='grid'&&tab=='forest')forestOpen();if(mode=='guy')guySize()},120)});
+let rz=0,wasFlat=lying.matches;const fit=()=>{if(lying.matches){wasFlat=wasFlat||2;return}scrollTo(0,0);if(wasFlat===true)loadYard();wasFlat=0;layout();if(mode=='grid'&&tab=='forest')forestOpen();if(mode=='guy')guySize()};
+/* айфон сообщает новый размер с опозданием, поэтому после поворота меряем ещё раз */
+const refit=()=>{clearTimeout(rz);rz=setTimeout(()=>{const w=innerWidth,h=innerHeight;fit();setTimeout(()=>{if(innerWidth!=w||innerHeight!=h)fit()},450)},120)};addEventListener('resize',refit);lying.addEventListener&&lying.addEventListener('change',refit);
 
 /* ---- Старт ---- */
 $('#snow').setAttribute('aria-pressed',!!S.snow);$$('.snd').forEach(b=>b.textContent=S.sound?'Звук вкл':'Звук выкл');coins();
