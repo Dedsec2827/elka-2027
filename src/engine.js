@@ -36,7 +36,8 @@ class B{
   ball(x,y,z,r,m){this.ell(x,y,z,r,r,r,m)}
   disc(y,r0,r1,m,o={}){for(let i=0,n=this.n(Math.PI*(r1*r1-r0*r0));i<n;i++){const a=this.r()*TAU,r=Math.sqrt(lerp(r0*r0,r1*r1,this.r()));this.add((o.x||0)+cos(a)*r,y,(o.z||0)+sin(a)*r,0,1,0,typeof m=='function'?m(r,a,this.r):m)}}
   /* трубка вдоль кривой f(t) */
-  tube(f,r,m){
+  tube(f,r,m,up=0){/* up: подсветка снизу, чтобы хвост не терялся в тени */
+    const put=(x,y,z,nx,ny,nz,c)=>{if(up){ny+=up;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l}this.add(x,y,z,nx,ny,nz,c)};
     let len=0,p=f(0);for(let i=1;i<=20;i++){const q=f(i/20);len+=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]);p=q}
     const rf=typeof r=='function'?r:()=>r,n=this.n(len*TAU*Math.max(.012,(rf(.1)+rf(.5)+rf(.9))/3));
     for(let i=0;i<n;i++){const t=this.r(),c=f(t),d=f(Math.min(1,t+.01)),e=f(Math.max(0,t-.01));
@@ -44,8 +45,15 @@ class B{
       let ux=ty,uy=-tx,uz=0;if(Math.abs(tz)>.95){ux=1;uy=0}l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;if(!ux&&!uy)ux=1;
       const vx=ty*uz-tz*uy,vy=tz*ux-tx*uz,vz=tx*uy-ty*ux,a=this.r()*TAU,R=rf(t);
       const nx=ux*cos(a)+vx*sin(a),ny=uy*cos(a)+vy*sin(a),nz=uz*cos(a)+vz*sin(a);
-      this.add(c[0]+nx*R,c[1]+ny*R,c[2]+nz*R,nx,ny,nz,typeof m=='function'?m(t,a,this.r,0,ny):m)}
+      put(c[0]+nx*R,c[1]+ny*R,c[2]+nz*R,nx,ny,nz,typeof m=='function'?m(t,a,this.r,0,ny):m)}
+    /* круглые торцы, чтобы хвосты, лапы и ветки не выглядели отрезанными */
+    const A=f(0),Z=f(1);if(Math.hypot(A[0]-Z[0],A[1]-Z[1],A[2]-Z[2])<.02)return;
+    for(const[t,c,q]of[[0,A,f(.02)],[1,Z,f(.98)]]){const R=rf(t);if(R<.022)continue;const ox=c[0]-q[0],oy=c[1]-q[1],oz=c[2]-q[2],l=Math.hypot(ox,oy,oz)||1;
+      for(let i=0,k=this.n(TAU*R*R);i<k;i++){const u=this.r()*2-1,a=this.r()*TAU,w=Math.sqrt(1-u*u);let x=w*cos(a),y=u,z=w*sin(a);if(x*ox+y*oy+z*oz<0){x=-x;y=-y;z=-z}
+        put(c[0]+x*R,c[1]+y*R,c[2]+z*R,x,y,z,typeof m=='function'?m(t,a,this.r,0,y):m)}}
   }
+  /* плавная кривая через точки */
+  curve(P){const n=P.length-1,g=i=>P[Math.max(0,Math.min(n,i))];return t=>{const k=Math.min(n-1,Math.floor(t*n)),f=t*n-k,A=g(k-1),B=g(k),C=g(k+1),D=g(k+2);return[0,1,2].map(j=>.5*(2*B[j]+(C[j]-A[j])*f+(2*A[j]-5*B[j]+4*C[j]-D[j])*f*f+(3*B[j]-A[j]-3*C[j]+D[j])*f*f*f))}}
   line(a,b,r,m){this.tube(t=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)],r,m)}
   /* коробка; m(u,v,грань): 0 перед,1 зад,2 право,3 лево,4 верх,5 низ */
   box(x,y,z,w,h,d,m){
